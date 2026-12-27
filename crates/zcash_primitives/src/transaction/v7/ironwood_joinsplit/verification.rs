@@ -1,5 +1,4 @@
 //! Verify every proof against the same transaction effects.
-#[cfg(feature = "closed-pool-verification")]
 use super::closed::{self, Verifier};
 use super::{JoinSplit, RecoveryBundles, Transaction};
 use crate::transaction::sighash_v7::ironwood_joinsplit_digest;
@@ -13,7 +12,6 @@ use orchard::{
 };
 use zcash_protocol::TxId;
 
-#[cfg(feature = "closed-pool-verification")]
 impl RecoveryBundles<'_> {
     pub(super) fn verify_withdrawal(
         &self,
@@ -26,8 +24,8 @@ impl RecoveryBundles<'_> {
         };
         let digest = ironwood_joinsplit_digest(id);
         let valid = match (w.bundle(), source) {
-            (closed::SAPLING, Verifier::Sapling(k)) => k.verify(w.statement(), digest, w.proof),
-            (closed::ORCHARD, Verifier::Orchard(k)) => k.verify(w.statement(), digest, w.proof),
+            (closed::SAPLING, Verifier::Sapling(k)) => k.verify(w.statement(), digest, w.proof()),
+            (closed::ORCHARD, Verifier::Orchard(k)) => k.verify(w.statement(), digest, w.proof()),
             _ => false,
         };
         valid && self.joinsplit().verify(id, iw)
@@ -52,7 +50,7 @@ impl JoinSplit<'_> {
         key: &SpendingKeyJoinSplitKey<N>,
     ) -> bool {
         self.payment_statement().is_some_and(|statement| {
-            key.verify_bytes(&statement, &ironwood_joinsplit_digest(id), self.proof)
+            key.verify_bytes(&statement, &ironwood_joinsplit_digest(id), self.proof())
         })
     }
 
